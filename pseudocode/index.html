@@ -415,6 +415,7 @@ OUTPUT Answer</pre>
 <tr><td><code>MID(S,Start,Length)</code>, <code>SUBSTRING(S,Start,Length)</code></td><td>Extract text. Positions start at 1; the third argument is a length, not an end position.</td></tr>
 <tr><td><code>UCASE(S)</code>, <code>LCASE(S)</code><br><code>TO_UPPER(S)</code>, <code>TO_LOWER(S)</code></td><td>Upper/lower case; accepts STRING or CHAR.</td></tr>
 <tr><td><code>INT(N)</code>, <code>ABS(N)</code>, <code>SQRT(N)</code></td><td>Truncate towards zero; absolute value; square root.</td></tr>
+<tr><td><code>DIV(Number,Divisor)</code>, <code>MOD(Number,Divisor)</code></td><td>Integer quotient and remainder. Both arguments must be INTEGER; divisor cannot be zero. These are also available as infix operators: <code>A DIV B</code> and <code>A MOD B</code>.</td></tr>
 <tr><td><code>ROUND(N,Places)</code></td><td>Round to 0–12 decimal places; omitted Places means 0. Returns REAL. Ties round away from zero.</td></tr>
 <tr><td><code>RAND(Max)</code></td><td>REAL from 0 inclusive to positive INTEGER Max exclusive.</td></tr>
 <tr><td><code>RANDOM()</code>, <code>RND()</code></td><td>REAL from 0 inclusive to 1 exclusive.</td></tr>
