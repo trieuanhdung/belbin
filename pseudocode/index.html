@@ -456,7 +456,7 @@ CLOSEFILE "names.txt"</pre>
 'use strict';
 const Pseudo = (() => {
 const KEYWORDS = new Set(('DECLARE CONSTANT ARRAY OF INTEGER REAL STRING CHAR CHARACTER BOOLEAN INPUT OUTPUT OUTPUT_INLINE PRINT END BEEP IF THEN ELSE ELSEIF ENDIF CASE OTHERWISE ENDCASE FOR TO STEP NEXT ENDFOR WHILE DO ENDWHILE REPEAT UNTIL PROCEDURE ENDPROCEDURE FUNCTION RETURNS ENDFUNCTION CALL RETURN BYREF BYVAL TRUE FALSE AND OR NOT XOR DIV MOD OPENFILE READFILE WRITEFILE CLOSEFILE READ WRITE APPEND OPENWEB STOP').split(' '));
-const ARITIES = {LENGTH:[1],LEFT:[2],RIGHT:[2],MID:[3],SUBSTRING:[3],UCASE:[1],LCASE:[1],TO_UPPER:[1],TO_LOWER:[1],INT:[1],ROUND:[1,2],ABS:[1],SQRT:[1],RAND:[1],RANDOM:[0],RND:[0],RANDOM_INT:[2],ASC:[1],CHR:[1],NUM_TO_STR:[1],STR_TO_NUM:[1],IS_NUM:[1],EOF:[1]};
+const ARITIES = {LENGTH:[1],LEFT:[2],RIGHT:[2],MID:[3],SUBSTRING:[3],UCASE:[1],LCASE:[1],TO_UPPER:[1],TO_LOWER:[1],INT:[1],ROUND:[1,2],ABS:[1],SQRT:[1],DIV:[2],MOD:[2],RAND:[1],RANDOM:[0],RND:[0],RANDOM_INT:[2],ASC:[1],CHR:[1],NUM_TO_STR:[1],STR_TO_NUM:[1],IS_NUM:[1],EOF:[1]};
 const V = (type,value) => ({type,value});
 const UNINITIALISED = Object.freeze({type:'UNINITIALISED'});
 const bool = v => {if(v===UNINITIALISED||v?.type==='UNINITIALISED')return false;if(!v || v.type!=='BOOLEAN')throw new Error('A BOOLEAN value (TRUE or FALSE) is required.');return v.value;};
@@ -539,7 +539,7 @@ class Parser{
   else if(t.v==='('){a=this.expr();this.expect(')');}
   else if(t.v==='['){const items=[];if(!this.at(']')){do{items.push(this.expr());}while(this.match(','));}this.expect(']');if(!items.length)this.err('An array literal must contain at least one value.',t);a={k:'arraylit',items,line:t.line};}
   else if(['+','-','NOT'].includes(t.v))a={k:'un',op:t.v,a:this.expr(t.v==='NOT'?4:8),line:t.line};
-  else if(t.kind==='id'&&(!KEYWORDS.has(t.v)||t.v==='EOF')){
+  else if(t.kind==='id'&&(!KEYWORDS.has(t.v)||t.v==='EOF'||((t.v==='DIV'||t.v==='MOD')&&this.p().v==='('))){
    a={k:'var',key:t.v,name:t.raw,line:t.line};
    if(this.match('(')){const args=[];if(!this.at(')')){do{args.push(this.expr());}while(this.match(','));}this.expect(')');a={k:'call',key:t.v,name:t.raw,args,line:t.line};}
    else if(this.match('[')){const idx=[];do{idx.push(this.expr());}while(this.match(','));this.expect(']');a={...a,k:'index',idx};}
@@ -757,6 +757,7 @@ class VM{
   if(['LEFT','RIGHT','MID','SUBSTRING'].includes(key)){const s=Array.from(text(a));let start=0,len=integer(b);if(key==='MID'||key==='SUBSTRING'){start=len-1;len=integer(c);}else if(key==='RIGHT')start=s.length-len;if(start<0||len<0||start+len>s.length)throw new Error('String position/length is out of range. Positions start at 1.');return V('STRING',s.slice(start,start+len).join(''));}
   if(['UCASE','LCASE','TO_UPPER','TO_LOWER'].includes(key)){const s=text(a),result=['UCASE','TO_UPPER'].includes(key)?s.toUpperCase():s.toLowerCase();if(a.type==='CHAR'&&Array.from(result).length!==1)throw new Error('This case conversion produces more than one character.');return V(a.type,result);}
   if(key==='INT')return number('INTEGER',Math.trunc(numeric(a)));
+  if(key==='DIV'||key==='MOD'){const dividend=integer(a),divisor=integer(b);if(divisor===0)throw new Error(`${key} cannot use zero as the divisor.`);return number('INTEGER',key==='DIV'?Math.trunc(dividend/divisor):dividend-Math.trunc(dividend/divisor)*divisor);}
   if(key==='ROUND'){const n=numeric(a),places=b?integer(b):0;if(places<0||places>12)throw new Error('ROUND decimal places must be from 0 to 12.');const factor=10**places;return number('REAL',Math.sign(n)*Math.round((Math.abs(n)+Number.EPSILON)*factor)/factor);}
   if(key==='ABS')return number(a.type,Math.abs(numeric(a)));
   if(key==='SQRT'){const n=numeric(a);if(n<0)throw new Error('SQRT requires a non-negative number.');return number('REAL',Math.sqrt(n));}
